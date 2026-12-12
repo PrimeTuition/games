@@ -33,6 +33,8 @@
       color: var(--text-dark);
       line-height: 1.5;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Top Maroon Utility Bar */
@@ -57,6 +59,7 @@
       display: flex;
       gap: 1.25rem;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .top-contact a {
@@ -128,6 +131,7 @@
       font-weight: 700;
       font-size: 0.9rem;
       transition: background 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
     }
 
     .nav-cta:hover {
@@ -138,6 +142,7 @@
     /* Hero Section */
     .hero {
       max-width: 1200px;
+      width: 100%;
       margin: 0 auto;
       padding: 3rem 1.5rem 1.5rem;
     }
@@ -174,6 +179,7 @@
     /* Filter Bar */
     .filter-bar {
       max-width: 1200px;
+      width: 100%;
       margin: 0.5rem auto 1.5rem;
       padding: 0 1.5rem;
       display: flex;
@@ -208,11 +214,14 @@
     /* Games Grid */
     .gallery {
       max-width: 1200px;
+      width: 100%;
+      flex: 1;
       margin: 0 auto 4rem;
       padding: 0 1.5rem;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
       gap: 1.75rem;
+      align-items: start;
     }
 
     .card {
@@ -273,12 +282,12 @@
       height: 0;
       padding-bottom: 117.6%;
       overflow: hidden;
-      background: #18181b;
+      background: linear-gradient(145deg, #231115 0%, #3d121a 100%);
     }
 
     .sim-wrapper.scratch {
       padding-bottom: 83%;
-      background: #ffffff;
+      background: linear-gradient(145deg, #f3ede4 0%, #e7dccd 100%);
     }
 
     .sim-wrapper iframe {
@@ -288,6 +297,74 @@
       width: 100%;
       height: 100%;
       border: 0;
+    }
+
+    /* Click-to-Play Cover */
+    .play-cover {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--white);
+      font-family: inherit;
+      padding: 1rem;
+    }
+
+    .play-cover img.thumb {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .play-cover-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.35);
+      transition: background 0.2s ease;
+    }
+
+    .play-cover:hover .play-cover-backdrop {
+      background: rgba(24, 24, 27, 0.5);
+    }
+
+    .play-btn-badge {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: var(--crimson);
+      color: var(--white);
+      padding: 0.75rem 1.45rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .play-cover:hover .play-btn-badge {
+      background: var(--crimson-hover);
+      transform: scale(1.05);
+    }
+
+    .play-cover-sub {
+      position: relative;
+      z-index: 2;
+      margin-top: 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     }
 
     .card-footer {
@@ -355,7 +432,7 @@
   <header class="hero">
     <div class="hero-label">Prime Tuition Coding Club</div>
     <h1>Student Games Gallery<br><span>from Scratch to MakeCode &amp; beyond</span></h1>
-    <p>Play interactive retro games and Scratch creations designed, coded, and published by our students. Click any project below to play directly in your browser.</p>
+    <p>Play interactive retro games and Scratch creations designed, coded, and published by our students. Click any project below to launch it in your browser.</p>
   </header>
 
   <!-- Category Filter Buttons -->
@@ -427,7 +504,7 @@
         term: "Autumn 2026",
         id: "S34774-43391-84731-98312"
       },
-      // Copy and uncomment to add Scratch projects:
+      // Copy and uncomment to add more projects:
       /*
       {
         type: "scratch",
@@ -442,69 +519,101 @@
     const gallery = document.getElementById("gallery");
     const filterButtons = document.querySelectorAll(".filter-btn");
 
-    function renderGallery(filter = "all") {
-      gallery.innerHTML = "";
+    // Update filter buttons with live project counts
+    const counts = {
+      all: projects.length,
+      arcade: projects.filter((p) => p.type === "arcade").length,
+      scratch: projects.filter((p) => p.type === "scratch").length
+    };
 
-      const filtered = filter === "all"
-        ? projects
-        : projects.filter((p) => p.type === filter);
+    filterButtons.forEach((btn) => {
+      const type = btn.dataset.filter;
+      if (counts[type] !== undefined) {
+        btn.textContent = `${btn.textContent} (${counts[type]})`;
+      }
+    });
 
-      filtered.forEach((p) => {
-        const isScratch = p.type === "scratch";
+    // Build all cards once on page load with Click-to-Play covers
+    projects.forEach((p) => {
+      const isScratch = p.type === "scratch";
 
-        const embedUrl = isScratch
-          ? `https://scratch.mit.edu/projects/${p.id}/embed`
-          : `https://arcade.makecode.com/---run?id=${p.id}`;
+      const embedUrl = isScratch
+        ? `https://scratch.mit.edu/projects/${p.id}/embed`
+        : `https://arcade.makecode.com/---run?id=${p.id}`;
 
-        const projectUrl = isScratch
-          ? `https://scratch.mit.edu/projects/${p.id}/`
-          : `https://arcade.makecode.com/${p.id}`;
+      const projectUrl = isScratch
+        ? `https://scratch.mit.edu/projects/${p.id}/`
+        : `https://arcade.makecode.com/${p.id}`;
 
-        const wrapperClass = isScratch ? "sim-wrapper scratch" : "sim-wrapper";
-        const platformLabel = isScratch ? "Scratch" : "MakeCode Arcade";
-        const linkText = isScratch ? "Open on Scratch &rarr;" : "View Code / Fullscreen &rarr;";
+      const thumbHtml = isScratch
+        ? `<img class="thumb" src="https://cdn2.scratch.mit.edu/get_image/project/${p.id}_480x360.png" alt="${p.title} preview" loading="lazy" onerror="this.style.display='none'">`
+        : "";
 
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-header">
-            <div class="card-top-row">
-              <h2>${p.title}</h2>
-              <span class="term-pill">${p.term}</span>
-            </div>
-            <div class="student-name">Created by ${p.student}</div>
+      const wrapperClass = isScratch ? "sim-wrapper scratch" : "sim-wrapper";
+      const platformLabel = isScratch ? "Scratch" : "MakeCode Arcade";
+      const linkText = isScratch ? "Open on Scratch &rarr;" : "View Code / Fullscreen &rarr;";
+
+      const card = document.createElement("article");
+      card.className = "card";
+      card.dataset.type = p.type;
+
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="card-top-row">
+            <h2>${p.title}</h2>
+            <span class="term-pill">${p.term}</span>
           </div>
-          <div class="${wrapperClass}">
-            <iframe
-              src="${embedUrl}"
-              allowtransparency="true"
-              allowfullscreen="allowfullscreen"
-              sandbox="allow-popups allow-forms allow-scripts allow-same-origin"
-              scrolling="no"
-              loading="lazy">
-            </iframe>
-          </div>
-          <div class="card-footer">
-            <span class="platform-tag">${platformLabel}</span>
-            <a class="play-link" href="${projectUrl}" target="_blank" rel="noopener">
-              ${linkText}
-            </a>
-          </div>
+          <div class="student-name">Created by ${p.student}</div>
+        </div>
+        <div class="${wrapperClass}">
+          <button class="play-cover" type="button" aria-label="Play ${p.title}">
+            ${thumbHtml}
+            <span class="play-cover-backdrop"></span>
+            <span class="play-btn-badge">&#9654; Play Game</span>
+            <span class="play-cover-sub">Click to load interactive player</span>
+          </button>
+        </div>
+        <div class="card-footer">
+          <span class="platform-tag">${platformLabel}</span>
+          <a class="play-link" href="${projectUrl}" target="_blank" rel="noopener">
+            ${linkText}
+          </a>
+        </div>
+      `;
+
+      // Replace cover with live iframe only when clicked
+      const wrapper = card.querySelector(".sim-wrapper");
+      const cover = card.querySelector(".play-cover");
+      cover.addEventListener("click", () => {
+        wrapper.innerHTML = `
+          <iframe
+            src="${embedUrl}"
+            allowtransparency="true"
+            allowfullscreen="allowfullscreen"
+            sandbox="allow-popups allow-forms allow-scripts allow-same-origin"
+            scrolling="no">
+          </iframe>
         `;
-        gallery.appendChild(card);
       });
-    }
 
+      gallery.appendChild(card);
+    });
+
+    // Non-destructive filtering (preserves any already-loaded games)
+    const cards = document.querySelectorAll(".card");
     filterButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         filterButtons.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        renderGallery(btn.dataset.filter);
+
+        const selected = btn.dataset.filter;
+        cards.forEach((card) => {
+          card.style.display = (selected === "all" || card.dataset.type === selected)
+            ? "flex"
+            : "none";
+        });
       });
     });
-
-    // Initial render
-    renderGallery("all");
   </script>
 
 </body>
